@@ -1,0 +1,6 @@
+[Unit]
+Description=Enterprise SSH Service Health Check and Recovery
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sshd-watchdog.sh

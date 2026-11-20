@@ -1,0 +1,8 @@
+---
+- name: Deploy and configure MariaDB database service
+  hosts: database
+  become: true
+  gather_facts: true
+
+  roles:
+    - mariadb

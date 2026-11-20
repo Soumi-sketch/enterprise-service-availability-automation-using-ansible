@@ -1,0 +1,124 @@
+---
+- name: Monitor Apache and SSH on web server
+  hosts: web
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check Apache HTTP availability
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        method: GET
+        status_code: 200
+        return_content: false
+      register: apache_check
+      failed_when: false
+      changed_when: false
+
+    - name: Record Apache health
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/reports/health-report.log
+        line: "{{ ansible_date_time.iso8601 }} | {{ inventory_hostname }} | APACHE | {{ 'HEALTHY' if apache_check.status | default(0) == 200 else 'UNHEALTHY' }}"
+        create: true
+        mode: '0640'
+      delegate_to: localhost
+      become: false
+
+    - name: Check SSH service
+      ansible.builtin.command:
+        cmd: systemctl is-active sshd
+      register: web_ssh_check
+      failed_when: false
+      changed_when: false
+
+    - name: Record web server SSH health
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/reports/health-report.log
+        line: "{{ ansible_date_time.iso8601 }} | {{ inventory_hostname }} | SSH | {{ 'HEALTHY' if web_ssh_check.stdout == 'active' else 'UNHEALTHY' }}"
+        create: true
+        mode: '0640'
+      delegate_to: localhost
+      become: false
+
+
+- name: Monitor MariaDB and SSH on database server
+  hosts: database
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check MariaDB availability
+      ansible.builtin.command:
+        cmd: mariadb-admin ping --silent
+      register: mariadb_check
+      failed_when: false
+      changed_when: false
+
+    - name: Record MariaDB health
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/reports/health-report.log
+        line: "{{ ansible_date_time.iso8601 }} | {{ inventory_hostname }} | MARIADB | {{ 'HEALTHY' if mariadb_check.rc == 0 else 'UNHEALTHY' }}"
+        create: true
+        mode: '0640'
+      delegate_to: localhost
+      become: false
+
+    - name: Check database server SSH
+      ansible.builtin.command:
+        cmd: systemctl is-active sshd
+      register: db_ssh_check
+      failed_when: false
+      changed_when: false
+
+    - name: Record database server SSH health
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/reports/health-report.log
+        line: "{{ ansible_date_time.iso8601 }} | {{ inventory_hostname }} | SSH | {{ 'HEALTHY' if db_ssh_check.stdout == 'active' else 'UNHEALTHY' }}"
+        create: true
+        mode: '0640'
+      delegate_to: localhost
+      become: false
+
+
+- name: Monitor DNS and controller SSH
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check internal DNS resolution
+      ansible.builtin.command:
+        cmd: dig @127.0.0.1 web-server.enterprise.local +short
+      register: dns_check
+      failed_when: false
+      changed_when: false
+
+    - name: Record DNS health
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/reports/health-report.log
+        line: "{{ ansible_date_time.iso8601 }} | ansible-controller | DNS | {{ 'HEALTHY' if dns_check.stdout.strip() == '10.10.1.5' else 'UNHEALTHY' }}"
+        create: true
+        mode: '0640'
+      become: false
+
+    - name: Check controller SSH
+      ansible.builtin.command:
+        cmd: systemctl is-active sshd
+      register: controller_ssh_check
+      failed_when: false
+      changed_when: false
+
+    - name: Record controller SSH health
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/reports/health-report.log
+        line: "{{ ansible_date_time.iso8601 }} | ansible-controller | SSH | {{ 'HEALTHY' if controller_ssh_check.stdout == 'active' else 'UNHEALTHY' }}"
+        create: true
+        mode: '0640'
+      become: false
+
+    - name: Display monitoring summary
+      ansible.builtin.debug:
+        msg:
+          - "DNS: {{ 'HEALTHY' if dns_check.stdout.strip() == '10.10.1.5' else 'UNHEALTHY' }}"
+          - "Controller SSH: {{ 'HEALTHY' if controller_ssh_check.stdout == 'active' else 'UNHEALTHY' }}"

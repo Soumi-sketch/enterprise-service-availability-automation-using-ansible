@@ -1,0 +1,54 @@
+---
+- name: Monitor and automatically recover DNS
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check initial DNS health
+      ansible.builtin.command:
+        cmd: dig @127.0.0.1 web-server.enterprise.local +short
+      register: dns_initial_check
+      changed_when: false
+      failed_when: false
+
+    - name: Display initial DNS health
+      ansible.builtin.debug:
+        msg: >-
+          DNS is {{ 'HEALTHY' if dns_initial_check.stdout.strip() == '10.10.1.5'
+          else 'UNHEALTHY - recovery required' }}.
+
+    - name: Restart DNS when health check fails
+      ansible.builtin.service:
+        name: named
+        state: restarted
+      when: dns_initial_check.stdout.strip() != '10.10.1.5'
+
+    - name: Verify DNS recovery
+      ansible.builtin.command:
+        cmd: dig @127.0.0.1 web-server.enterprise.local +short
+      register: dns_recovery_check
+      changed_when: false
+      retries: 5
+      delay: 3
+      until: dns_recovery_check.stdout.strip() == '10.10.1.5'
+      when: dns_initial_check.stdout.strip() != '10.10.1.5'
+
+    - name: Record DNS recovery event
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/logs/dns-recovery.log
+        line: "{{ ansible_date_time.iso8601 }} | ansible-controller | DNS health check failed | Restart attempted | Recovery successful"
+        create: true
+        mode: '0640'
+      become: false
+      when: dns_initial_check.stdout.strip() != '10.10.1.5' and dns_recovery_check.stdout.strip() == '10.10.1.5'
+
+    - name: Confirm DNS is healthy
+      ansible.builtin.assert:
+        that:
+          - >-
+            (dns_recovery_check.stdout | default(
+            dns_initial_check.stdout)).strip() == '10.10.1.5'
+        success_msg: "DNS is healthy and resolving correctly."
+        fail_msg: "DNS recovery failed. Manual investigation is required."

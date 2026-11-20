@@ -1,0 +1,16 @@
+#!/bin/bash
+
+LOG_TAG="enterprise-ssh-watchdog"
+
+if ! systemctl is-active --quiet sshd; then
+    logger -t "$LOG_TAG" "SSH service is down. Attempting recovery."
+
+    if systemctl start sshd; then
+        logger -t "$LOG_TAG" "SSH service recovery successful."
+    else
+        logger -t "$LOG_TAG" "CRITICAL: SSH service recovery failed."
+        exit 1
+    fi
+else
+    logger -t "$LOG_TAG" "SSH service healthy."
+fi

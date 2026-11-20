@@ -1,0 +1,54 @@
+---
+- name: Install BIND DNS server and utilities
+  ansible.builtin.dnf:
+    name:
+      - bind
+      - bind-utils
+      - firewalld
+    state: present
+
+- name: Deploy BIND configuration
+  ansible.builtin.template:
+    src: named.conf.j2
+    dest: /etc/named.conf
+    owner: root
+    group: named
+    mode: '0640'
+    validate: 'named-checkconf %s'
+  notify: Restart DNS
+
+- name: Deploy enterprise DNS forward zone
+  ansible.builtin.template:
+    src: enterprise.local.zone.j2
+    dest: /var/named/enterprise.local.zone
+    owner: root
+    group: named
+    mode: '0640'
+    validate: 'named-checkzone enterprise.local %s'
+  notify: Restart DNS
+
+- name: Ensure firewalld is running
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow DNS through firewalld
+  ansible.posix.firewalld:
+    service: dns
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Enable and start BIND DNS
+  ansible.builtin.service:
+    name: named
+    state: started
+    enabled: true
+
+- name: Verify DNS resolution
+  ansible.builtin.command:
+    cmd: "dig @127.0.0.1 web-server.enterprise.local +short"
+  register: dns_test
+  changed_when: false
+  failed_when: dns_test.stdout.strip() != "10.10.1.5"

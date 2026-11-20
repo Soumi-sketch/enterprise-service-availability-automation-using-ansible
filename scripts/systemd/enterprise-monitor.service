@@ -1,0 +1,8 @@
+[Unit]
+Description=Enterprise Service Availability Monitoring
+
+[Service]
+Type=oneshot
+User=azureuser
+WorkingDirectory=/opt/enterprise-availability
+ExecStart=/usr/local/sbin/enterprise-monitor.sh

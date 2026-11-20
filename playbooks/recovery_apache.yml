@@ -1,0 +1,62 @@
+
+---
+- name: Monitor and automatically recover Apache
+  hosts: web
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check Apache HTTP availability
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        method: GET
+        status_code: 200
+        return_content: false
+      register: apache_initial_check
+      failed_when: false
+      changed_when: false
+
+    - name: Display initial Apache health
+      ansible.builtin.debug:
+        msg: >-
+          Apache is {{ 'HEALTHY' if apache_initial_check.status | default(0) == 200
+          else 'UNHEALTHY - recovery required' }}.
+
+    - name: Restart Apache when HTTP check fails
+      ansible.builtin.service:
+        name: httpd
+        state: restarted
+      when: apache_initial_check.status | default(0) != 200
+      register: apache_restart
+
+    - name: Verify Apache recovery
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        method: GET
+        status_code: 200
+        return_content: false
+      register: apache_recovery_check
+      retries: 5
+      delay: 2
+      until: apache_recovery_check.status | default(0) == 200
+      when: apache_initial_check.status | default(0) != 200
+
+    - name: Record Apache recovery event on controller
+      ansible.builtin.lineinfile:
+        path: /opt/enterprise-availability/logs/apache-recovery.log
+        line: "{{ ansible_date_time.iso8601 }} | {{ inventory_hostname }} | Apache HTTP check failed | Restart attempted | HTTP {{ apache_recovery_check.status }}"
+        create: true
+        mode: '0640'
+      delegate_to: localhost
+      become: false
+      when: apache_initial_check.status | default(0) != 200
+
+    - name: Confirm Apache is healthy
+      ansible.builtin.assert:
+        that:
+          - >-
+            (apache_recovery_check.status | default(
+            apache_initial_check.status | default(0))) == 200
+        success_msg: "Apache is healthy and responding with HTTP 200."
+        fail_msg: "Apache recovery failed. Manual investigation is required."
+

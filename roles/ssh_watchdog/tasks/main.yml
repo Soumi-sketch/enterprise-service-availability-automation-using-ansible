@@ -1,0 +1,35 @@
+---
+- name: Deploy SSH watchdog script
+  ansible.builtin.template:
+    src: sshd-watchdog.sh.j2
+    dest: /usr/local/sbin/sshd-watchdog.sh
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Deploy SSH watchdog systemd service
+  ansible.builtin.template:
+    src: sshd-watchdog.service.j2
+    dest: /etc/systemd/system/sshd-watchdog.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd
+
+- name: Deploy SSH watchdog systemd timer
+  ansible.builtin.template:
+    src: sshd-watchdog.timer.j2
+    dest: /etc/systemd/system/sshd-watchdog.timer
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd
+
+- name: Apply systemd changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start SSH watchdog timer
+  ansible.builtin.systemd:
+    name: sshd-watchdog.timer
+    enabled: true
+    state: started

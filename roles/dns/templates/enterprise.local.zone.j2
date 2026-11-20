@@ -1,0 +1,14 @@
+$TTL 86400
+@   IN SOA ansible-controller.enterprise.local. admin.enterprise.local. (
+        2026112101
+        3600
+        1800
+        604800
+        86400
+)
+
+@                   IN NS   ansible-controller.enterprise.local.
+
+ansible-controller  IN A    10.10.1.4
+web-server          IN A    10.10.1.5
+db-server           IN A    10.10.1.6

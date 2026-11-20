@@ -1,0 +1,729 @@
+cd /opt/enterprise-availability
+
+cat > roles/apache/templates/index.html.j2 <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101b35">
+
+    <title>Enterprise Service Availability | Infrastructure Portal</title>
+
+    <style>
+        :root {
+            --navy: #101b35;
+            --navy-light: #192847;
+            --blue: #2878f0;
+            --blue-light: #eaf2ff;
+            --background: #f3f6fb;
+            --white: #ffffff;
+            --text: #1d2939;
+            --muted: #667085;
+            --border: #e5eaf2;
+            --green: #16865c;
+            --green-light: #e8f7f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .topbar {
+            background: var(--navy);
+            color: white;
+            padding: 17px 7%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: var(--blue);
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .brand h2 {
+            font-size: 17px;
+            letter-spacing: .2px;
+        }
+
+        .brand p {
+            font-size: 11px;
+            color: #aab8d0;
+        }
+
+        .top-label {
+            color: #d3e3ff;
+            font-size: 12px;
+            border: 1px solid #405273;
+            padding: 7px 13px;
+            border-radius: 20px;
+        }
+
+        .hero {
+            background: linear-gradient(120deg, #101b35, #1c3f70);
+            color: white;
+            padding: 58px 7% 65px;
+        }
+
+        .hero-content {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .eyebrow {
+            color: #91bdff;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 2px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .hero h1 {
+            font-size: clamp(30px, 5vw, 46px);
+            line-height: 1.15;
+            max-width: 750px;
+            margin-bottom: 18px;
+        }
+
+        .hero-description {
+            max-width: 720px;
+            color: #d1dced;
+            font-size: 15px;
+        }
+
+        .hero-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .hero-tags span {
+            font-size: 12px;
+            padding: 7px 12px;
+            background: rgba(255,255,255,.10);
+            border: 1px solid rgba(255,255,255,.15);
+            border-radius: 6px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: -25px auto 0;
+            padding: 0 22px 50px;
+            position: relative;
+        }
+
+        .section {
+            margin-top: 35px;
+        }
+
+        .section-heading {
+            margin-bottom: 17px;
+        }
+
+        .section-heading h2 {
+            font-size: 21px;
+            color: var(--navy);
+        }
+
+        .section-heading p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 3px;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .metric {
+            background: var(--white);
+            padding: 22px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 5px 18px rgba(16, 27, 53, .05);
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 30px;
+            font-weight: 750;
+            color: var(--navy);
+            margin-top: 4px;
+        }
+
+        .metric-note {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 17px;
+        }
+
+        .service-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 5px 18px rgba(16, 27, 53, .04);
+        }
+
+        .service-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .service-name {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .service-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 10px;
+            background: var(--blue-light);
+            color: var(--blue);
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .service-name h3 {
+            font-size: 16px;
+        }
+
+        .service-name p {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .status {
+            background: var(--green-light);
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 5px 9px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .service-description {
+            color: var(--muted);
+            font-size: 12px;
+            min-height: 40px;
+        }
+
+        .service-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+            margin-top: 16px;
+            padding-top: 12px;
+            font-size: 11px;
+        }
+
+        .service-meta span:first-child {
+            color: var(--muted);
+        }
+
+        .service-meta strong {
+            color: var(--navy);
+        }
+
+        .infrastructure {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .server-row {
+            padding: 19px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .server-row:last-child {
+            border-bottom: none;
+        }
+
+        .server-info {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .server-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 9px;
+            background: #eef3fa;
+            color: #36547c;
+            display: grid;
+            place-items: center;
+            font-size: 19px;
+        }
+
+        .server-info h3 {
+            font-size: 13px;
+        }
+
+        .server-info p {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .server-ip {
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            color: var(--navy);
+            background: #f4f6fa;
+            padding: 7px 10px;
+            border-radius: 6px;
+        }
+
+        .workflow {
+            background: white;
+            padding: 25px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .workflow-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .workflow-step {
+            background: #f5f8fd;
+            border: 1px solid #e6edf7;
+            padding: 17px 12px;
+            border-radius: 9px;
+            text-align: center;
+        }
+
+        .step-number {
+            width: 29px;
+            height: 29px;
+            margin: 0 auto 10px;
+            background: var(--blue);
+            color: white;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .workflow-step h3 {
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .workflow-step p {
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .technology {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .technology span {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 9px 13px;
+            color: #344054;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .notice {
+            background: #edf4ff;
+            border-left: 4px solid var(--blue);
+            padding: 15px 17px;
+            border-radius: 6px;
+            color: #344d70;
+            font-size: 12px;
+            margin-top: 25px;
+        }
+
+        footer {
+            background: var(--navy);
+            color: #aab8d0;
+            text-align: center;
+            padding: 25px 15px;
+            font-size: 11px;
+        }
+
+        footer strong {
+            color: white;
+        }
+
+        @media (max-width: 700px) {
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+
+            .service-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .workflow-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .server-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .hero {
+                padding-top: 42px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .workflow-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">E</div>
+        <div>
+            <h2>ENTERPRISE SYSTEMS</h2>
+            <p>Infrastructure Operations Portal</p>
+        </div>
+    </div>
+    <div class="top-label">AZURE • CENTRAL INDIA • RHEL 10</div>
+</header>
+
+<section class="hero">
+    <div class="hero-content">
+        <div class="eyebrow">Infrastructure Reliability Platform</div>
+        <h1>Enterprise Service Availability &amp; Failure Detection System</h1>
+        <p class="hero-description">
+            An Ansible-powered infrastructure automation platform designed
+            to monitor critical enterprise services, detect service failures,
+            and execute predefined recovery actions to reduce service downtime.
+        </p>
+        <div class="hero-tags">
+            <span>Automated Monitoring</span>
+            <span>Failure Detection</span>
+            <span>Service Recovery</span>
+            <span>Centralized Reporting</span>
+        </div>
+    </div>
+</section>
+
+<main class="container">
+
+    <section class="metrics">
+        <div class="metric">
+            <div class="metric-label">MANAGED SERVERS</div>
+            <div class="metric-value">03</div>
+            <div class="metric-note">Azure virtual machines</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">MONITORED SERVICES</div>
+            <div class="metric-value">04</div>
+            <div class="metric-note">Apache, MariaDB, DNS and SSH</div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">MONITORING INTERVAL</div>
+            <div class="metric-value">05 min</div>
+            <div class="metric-note">Scheduled monitoring cycle</div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-heading">
+            <h2>Critical Service Management</h2>
+            <p>Services configured for automated monitoring and recovery.</p>
+        </div>
+
+        <div class="service-grid">
+
+            <article class="service-card">
+                <div class="service-top">
+                    <div class="service-name">
+                        <div class="service-icon">W</div>
+                        <div>
+                            <h3>Apache HTTP Server</h3>
+                            <p>Web service management</p>
+                        </div>
+                    </div>
+                    <span class="status">CONFIGURED</span>
+                </div>
+                <p class="service-description">
+                    Hosts the enterprise portal and provides HTTP endpoint
+                    checks with automated service restart on detected failure.
+                </p>
+                <div class="service-meta">
+                    <span>Managed host</span>
+                    <strong>web-server</strong>
+                </div>
+                <div class="service-meta">
+                    <span>Service port</span>
+                    <strong>TCP 80</strong>
+                </div>
+            </article>
+
+            <article class="service-card">
+                <div class="service-top">
+                    <div class="service-name">
+                        <div class="service-icon">D</div>
+                        <div>
+                            <h3>MariaDB Database</h3>
+                            <p>Database service management</p>
+                        </div>
+                    </div>
+                    <span class="status">CONFIGURED</span>
+                </div>
+                <p class="service-description">
+                    Provides database service availability checks using
+                    MariaDB administration utilities and automated recovery.
+                </p>
+                <div class="service-meta">
+                    <span>Managed host</span>
+                    <strong>db-server</strong>
+                </div>
+                <div class="service-meta">
+                    <span>Service port</span>
+                    <strong>TCP 3306</strong>
+                </div>
+            </article>
+
+            <article class="service-card">
+                <div class="service-top">
+                    <div class="service-name">
+                        <div class="service-icon">N</div>
+                        <div>
+                            <h3>DNS Service</h3>
+                            <p>BIND name resolution</p>
+                        </div>
+                    </div>
+                    <span class="status">CONFIGURED</span>
+                </div>
+                <p class="service-description">
+                    Checks DNS resolution for enterprise hosts and attempts
+                    to restore the named service when the check fails.
+                </p>
+                <div class="service-meta">
+                    <span>Managed host</span>
+                    <strong>ansible-controller</strong>
+                </div>
+                <div class="service-meta">
+                    <span>Service port</span>
+                    <strong>TCP / UDP 53</strong>
+                </div>
+            </article>
+
+            <article class="service-card">
+                <div class="service-top">
+                    <div class="service-name">
+                        <div class="service-icon">S</div>
+                        <div>
+                            <h3>SSH Service</h3>
+                            <p>Remote administration</p>
+                        </div>
+                    </div>
+                    <span class="status">WATCHDOG CONFIGURED</span>
+                </div>
+                <p class="service-description">
+                    Uses a local systemd watchdog to check the SSH daemon
+                    and attempt a service start if it becomes inactive.
+                </p>
+                <div class="service-meta">
+                    <span>Managed hosts</span>
+                    <strong>Web and database</strong>
+                </div>
+                <div class="service-meta">
+                    <span>Service port</span>
+                    <strong>TCP 22</strong>
+                </div>
+            </article>
+
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-heading">
+            <h2>Infrastructure Overview</h2>
+            <p>Three-node architecture deployed inside a private Azure network.</p>
+        </div>
+
+        <div class="infrastructure">
+
+            <div class="server-row">
+                <div class="server-info">
+                    <div class="server-icon">⚙</div>
+                    <div>
+                        <h3>Ansible Controller</h3>
+                        <p>Automation • DNS • Monitoring • Reports</p>
+                    </div>
+                </div>
+                <div class="server-ip">10.10.1.4</div>
+            </div>
+
+            <div class="server-row">
+                <div class="server-info">
+                    <div class="server-icon">▣</div>
+                    <div>
+                        <h3>Web Server</h3>
+                        <p>Apache HTTPD • SSH</p>
+                    </div>
+                </div>
+                <div class="server-ip">10.10.1.5</div>
+            </div>
+
+            <div class="server-row">
+                <div class="server-info">
+                    <div class="server-icon">▤</div>
+                    <div>
+                        <h3>Database Server</h3>
+                        <p>MariaDB • SSH</p>
+                    </div>
+                </div>
+                <div class="server-ip">10.10.1.6</div>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-heading">
+            <h2>Automated Detection &amp; Recovery Workflow</h2>
+            <p>How the platform responds when a monitored service becomes unavailable.</p>
+        </div>
+
+        <div class="workflow">
+            <div class="workflow-grid">
+
+                <div class="workflow-step">
+                    <div class="step-number">1</div>
+                    <h3>Monitor</h3>
+                    <p>Execute scheduled service health checks.</p>
+                </div>
+
+                <div class="workflow-step">
+                    <div class="step-number">2</div>
+                    <h3>Detect</h3>
+                    <p>Identify failed service health checks.</p>
+                </div>
+
+                <div class="workflow-step">
+                    <div class="step-number">3</div>
+                    <h3>Recover</h3>
+                    <p>Execute predefined recovery actions.</p>
+                </div>
+
+                <div class="workflow-step">
+                    <div class="step-number">4</div>
+                    <h3>Report</h3>
+                    <p>Record monitoring and recovery events.</p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-heading">
+            <h2>Technology Stack</h2>
+            <p>Platforms and tools used to implement the solution.</p>
+        </div>
+
+        <div class="technology">
+            <span>Microsoft Azure</span>
+            <span>Red Hat Enterprise Linux 10</span>
+            <span>Ansible Core</span>
+            <span>Apache HTTPD</span>
+            <span>MariaDB</span>
+            <span>BIND DNS</span>
+            <span>OpenSSH</span>
+            <span>systemd</span>
+            <span>Jinja2</span>
+        </div>
+    </section>
+
+    <div class="notice">
+        <strong>Monitoring information:</strong>
+        This portal presents the configured infrastructure and monitoring
+        architecture. The service labels above indicate configuration,
+        not a live health reading. Actual health-check results and recovery
+        events are recorded in the monitoring reports and Ansible logs.
+    </div>
+
+</main>
+
+<footer>
+    <strong>Enterprise Service Availability &amp; Failure Detection System</strong>
+    <p>Automated Infrastructure Monitoring • Detection • Recovery</p>
+    <p>Hosted on Microsoft Azure | Powered by Ansible</p>
+    <p>Web node: {{ inventory_hostname }} | Private IP: {{ ansible_host }}</p>
+</footer>
+
+</body>
+</html>
+EOF

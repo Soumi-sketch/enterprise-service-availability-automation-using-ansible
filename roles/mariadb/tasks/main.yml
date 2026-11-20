@@ -1,0 +1,50 @@
+---
+- name: Install MariaDB server and firewall packages
+  ansible.builtin.dnf:
+    name:
+      - mariadb-server
+      - firewalld
+    state: present
+
+- name: Ensure MariaDB log directory exists
+  ansible.builtin.file:
+    path: /var/log/mariadb
+    state: directory
+    owner: mysql
+    group: mysql
+    mode: '0750'
+
+- name: Deploy MariaDB server configuration
+  ansible.builtin.template:
+    src: server.cnf.j2
+    dest: /etc/my.cnf.d/server.cnf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart MariaDB
+
+- name: Enable and start firewalld
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow MariaDB from the private application subnet
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="10.10.1.0/24" port port="3306" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Enable and start MariaDB
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Verify MariaDB service is active
+  ansible.builtin.command:
+    cmd: systemctl is-active mariadb
+  register: mariadb_service_status
+  changed_when: false
+  failed_when: mariadb_service_status.stdout != "active"

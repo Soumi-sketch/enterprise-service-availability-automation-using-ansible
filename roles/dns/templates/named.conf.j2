@@ -1,0 +1,17 @@
+options {
+    listen-on port 53 { 127.0.0.1; 10.10.1.4; };
+    listen-on-v6 { none; };
+
+    directory "/var/named";
+
+    allow-query { localhost; 10.10.1.0/24; };
+    recursion no;
+
+    dnssec-validation yes;
+};
+
+zone "enterprise.local" IN {
+    type master;
+    file "enterprise.local.zone";
+    allow-update { none; };
+};

@@ -1,0 +1,10 @@
+
+---
+- name: Deploy and configure Apache web service
+  hosts: web
+  become: true
+  gather_facts: true
+
+  roles:
+    - apache
+

@@ -1,0 +1,17 @@
+---
+- name: Deploy SSH watchdog on managed servers
+  hosts: managed
+  become: true
+  gather_facts: true
+
+  roles:
+    - ssh_watchdog
+
+- name: Deploy SSH watchdog on Ansible controller
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+
+  roles:
+    - ssh_watchdog

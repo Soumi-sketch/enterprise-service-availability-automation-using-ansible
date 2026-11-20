@@ -1,0 +1,20 @@
+[mysqld]
+# Network configuration
+bind-address = 0.0.0.0
+port = 3306
+
+# Character set
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+
+# Connection settings
+max_connections = 150
+connect_timeout = 10
+wait_timeout = 600
+interactive_timeout = 600
+
+# Logging
+log_error = /var/log/mariadb/mariadb.log
+
+# InnoDB settings
+innodb_file_per_table = 1

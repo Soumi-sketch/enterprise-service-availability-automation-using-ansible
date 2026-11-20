@@ -1,0 +1,56 @@
+
+
+---
+- name: Install Apache and firewall packages
+  ansible.builtin.dnf:
+    name:
+      - httpd
+      - firewalld
+    state: present
+
+- name: Enable and start firewalld
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow HTTP through firewalld
+  ansible.posix.firewalld:
+    service: http
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Deploy Apache website
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Apache
+
+- name: Enable and start Apache
+  ansible.builtin.service:
+    name: httpd
+    state: started
+    enabled: true
+
+- name: Verify Apache HTTP response
+  ansible.builtin.uri:
+    url: http://127.0.0.1/
+    method: GET
+    status_code: 200
+    return_content: true
+  register: apache_http_check
+  retries: 5
+  delay: 2
+  until: apache_http_check.status == 200
+
+- name: Confirm expected website content
+  ansible.builtin.assert:
+    that:
+      - "'Enterprise Service Availability' in apache_http_check.content"
+    success_msg: "Apache website is responding correctly."
+    fail_msg: "Apache responded, but expected website content was not found."
+

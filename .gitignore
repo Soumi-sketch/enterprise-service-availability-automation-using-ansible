@@ -1,0 +1,30 @@
+# Ansible temporary files
+*.retry
+.retry/
+*.swp
+*.swo
+*.bak
+__pycache__/
+*.pyc
+
+# Secrets and private keys
+.env
+.env.*
+*.pem
+*.key
+id_rsa
+id_ed25519
+*.p12
+*.pfx
+vault-password-file
+secrets/
+credentials/
+
+# Runtime logs and generated reports
+logs/*.log
+reports/*.log
+
+# Temporary files
+*.tmp
+*.temp
+.DS_Store

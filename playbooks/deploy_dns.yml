@@ -1,0 +1,9 @@
+---
+- name: Deploy internal enterprise DNS
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: true
+
+  roles:
+    - dns
